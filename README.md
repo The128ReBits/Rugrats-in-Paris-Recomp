@@ -67,7 +67,7 @@ shades (sky, cloth, light), where some models invent patterns.
 
 ## Not there yet
 
-- Tested most with the USA disc. The other three start, play in the park and quick save, but not every game in them was tried.
+- Tested most with the USA disc. The other three start, quick save and run ten levels each; the rest of their levels weren't tried, nor were their memory cards, except saving with the Spanish disc.
 - Nobody has played it from start to finish. Two players were only tried up to the first game.
 - More than the original frame rate hasn't been tried.
 - Windows only.
