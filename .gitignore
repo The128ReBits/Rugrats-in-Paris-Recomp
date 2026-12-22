@@ -1,0 +1,15 @@
+# ALLOW-LIST: only our own source and docs may be public. Never the disc, anything the build makes (build/), textures,
+# save states, memory cards or screenshots.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/build_paris.py
+!/runtime/
+/runtime/*
+!/runtime/*.c
+!/runtime/*.h
+!/tools/
+/tools/*
+!/tools/*.py

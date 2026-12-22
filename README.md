@@ -1,0 +1,61 @@
+# Rugrats in Paris: The Movie, native for PC
+
+The PS1 game translated to C and compiled for Windows. It runs on the engine of
+[Rugrats: Search for Reptar Recomp](https://github.com/wbalmung/Rugrats-Search-for-Reptar-Recomp) (MIT).
+Nothing of the game is included: you need your own disc image.
+
+## Discs
+
+| Disc | Code |
+|---|---|
+| USA | SLUS-01116 |
+| Europe | SLES-03342 |
+| Spain | SLES-03344 |
+| France | SLES-03343 |
+
+The language is the disc's. Each one builds to its own folder.
+
+## Build and play
+
+Windows, with Python 3, git and clang (llvm-mingw) on the PATH. The engine goes next to this folder, on its
+`paris-engine` branch (or anywhere else, with its `recomp` folder named in `REPTAR_RECOMP`):
+
+    git clone -b paris-engine https://github.com/The128ReBits/Rugrats-Search-for-Reptar-Recomp reptar-recomp
+    git clone https://github.com/The128ReBits/Rugrats-in-Paris-Recomp paris-recomp
+    cd paris-recomp
+    python build_paris.py "<your disc>.bin"
+
+Run `build/<region>/RugratsParis.exe`. The program has the game's code inside: it is for you only, never share it.
+
+| Key | |
+|---|---|
+| F1 | options: resolution, anti-aliasing, ambient occlusion, skip the intro... |
+| F5 / F7 | quick save / quick load (F6: slot) |
+| Tab (held) | fast-forward |
+| F9 / F11 | widescreen / fullscreen |
+
+Settings live in `rugrats.ini`, next to the program.
+
+## Textures
+
+    python tools/textures_paris.py <folder> --disc "<your disc>.bin"
+    python tools/hdpack_paris.py <mod folder> --model <4x model> [--grain-model <4x model>] --disc "<your disc>.bin" [more discs] [--extra <textures_dump>]
+
+The first saves every texture on the disc. The second enlarges them with an AI model (PyTorch, NumPy, Pillow and
+spandrel) and leaves a mod: put it in `mods/` next to the program and name it in `rugrats.ini` (`[mods]`, `enabled=<folder>`).
+`--grain-model` uses a second model, mixed with plain smoothing, only in speckled spots (sand, grass, carpet) and soft
+shades (sky, cloth, light), where some models invent patterns.
+`--extra` adds what the game changes while it runs (blinks, mouths, water), from a dump made while playing with
+`RUGRATS_TEXDUMP=1`. Both hold the game's pictures: for your own use, never share them.
+
+## Not there yet
+
+- Memory card saves, two players and more than the original frame rate haven't been tried.
+- Tested most with the USA disc. The other three start, play in the park and quick save, but not every game in them was tried.
+- In widescreen, text and counters drawn over the 3D come out a little wide, and a few games with a flat backdrop
+  (Baseball Toss, Bowl-Cano, Toss Your Cookies) show black at the sides.
+- Windows only.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). A fan project, not connected with the game's owners.
