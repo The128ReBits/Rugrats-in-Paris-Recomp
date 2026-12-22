@@ -101,7 +101,7 @@ void hooks_vblank(void) {
 uint32_t hooks_frame(void) { return vblanks; }
 
 /* levels: 0-4 the park, 5-37 games and rooms, 38-56 the help screen of a game, 57 the opening */
-enum { L_FROG = 8, L_BASEBALL = 9, L_BOWLING = 14 };   /* a fixed camera, and a set that ends at the edges of a 4:3 picture */
+enum { L_FROG = 8, L_BASEBALL = 9, L_BOWLING = 14, L_STARS = 16 };   /* a fixed camera, and a set that ends at the edges of a 4:3 picture */
 enum { L_PUZZLE_FIRST = 30, L_PUZZLE_LAST = 33, L_OPENING = 57 };
 enum { OVL_PARK = 208 };   /* the park and its character select */
 int hooks_level = -1;   /* the level that runs */
@@ -140,7 +140,8 @@ int hooks_movie_active(void) {
 /* the widest picture that suits what is on screen (host_common.c frame_aspect) */
 double hooks_max_aspect(void) {
     const double narrow = 4.0 / 3.0, wide = 21.0 / 9.0;
-    if (hooks_level == L_FROG || hooks_level == L_BASEBALL || hooks_level == L_BOWLING) return narrow;
+    if (hooks_level == L_FROG || hooks_level == L_BASEBALL || hooks_level == L_BOWLING ||
+        hooks_level == L_STARS) return narrow;
     return hooks_movie_active() && !opt.stretch2d ? narrow : wide;
 }
 int hooks_cutscene_running(void) { return 0; }

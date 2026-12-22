@@ -115,7 +115,7 @@ GAMES = [
         "SLUS_011.16": ("USA", "English", tr("Estados Unidos", "United States")),
         "SLES_033.42": ("Europe", "English", tr("Europa", "Europe")),
         "SLES_033.43": ("France", "Français", tr("Francia", "France")),
-    }, [], tr("Tres minijuegos siguen en 4:3.", "Three minigames stay 4:3.")),
+    }, [], tr("Cuatro minijuegos siguen en 4:3.", "Four minigames stay 4:3.")),
 ]
 WHOSE = {boot: g for g in GAMES for boot in g.discs}
 

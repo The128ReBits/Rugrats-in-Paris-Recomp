@@ -20,8 +20,8 @@ The language is the disc's. Each one builds to its own folder.
 `Configurator.bat` opens one window for both games, this one and Search for Reptar (all seven discs):
 
 - **Language:** it finds your disc images and says which language each one has. Picking one picks the disc.
-- **Screen:** 4:3, 16:9, 21:9 or the shape of your screen. Wider shows more of the scene; nothing is stretched. Three minigames
-  drawn for the TV stay 4:3 (Lick 'Em Stick 'Em, Baseball Toss and Bowl-Cano).
+- **Screen:** 4:3, 16:9, 21:9 or the shape of your screen. Wider shows more of the scene; nothing is stretched. Four minigames
+  drawn for the TV stay 4:3 (Lick 'Em Stick 'Em, Baseball Toss, Bowl-Cano and Toss Your Cookies).
 - **Quality:** three presets, full screen, and the frame rate in Search for Reptar.
 - **HD textures:** pick a pack's folder and it is on, in every language, without copying it. It tells you when pictures
   are missing or damaged, or when the pack is for the other game.
@@ -67,10 +67,9 @@ shades (sky, cloth, light), where some models invent patterns.
 
 ## Not there yet
 
-- Memory card saves, two players and more than the original frame rate haven't been tried.
 - Tested most with the USA disc. The other three start, play in the park and quick save, but not every game in them was tried.
-- In widescreen, text and counters drawn over the 3D come out a little wide, and a few games with a flat backdrop
-  (Baseball Toss, Bowl-Cano, Toss Your Cookies) show black at the sides.
+- Nobody has played it from start to finish. Two players were only tried up to the first game.
+- More than the original frame rate hasn't been tried.
 - Windows only.
 
 ## Licence
