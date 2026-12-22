@@ -15,6 +15,20 @@ Nothing of the game is included: you need your own disc image.
 
 The language is the disc's. Each one builds to its own folder.
 
+## Configurator
+
+`Configurator.bat` opens one window for both games, this one and Search for Reptar (all seven discs):
+
+- **Language:** it finds your disc images and says which language each one has. Picking one picks the disc.
+- **Screen:** 4:3, 16:9, 21:9 or the shape of your screen. Wider shows more of the scene; nothing is stretched. Three minigames
+  drawn for the TV stay 4:3 (Lick 'Em Stick 'Em, Baseball Toss and Bowl-Cano).
+- **Quality:** three presets, full screen, and the frame rate in Search for Reptar.
+- **HD textures:** pick a pack's folder and it is on, in every language, without copying it. It tells you when pictures
+  are missing or damaged, or when the pack is for the other game.
+- **Play:** the first time, it builds the game from your disc.
+
+It needs the same as building by hand (below).
+
 ## Build and play
 
 Windows, with Python 3, git and clang (llvm-mingw) on the PATH. The engine goes next to this folder, on its
@@ -33,6 +47,9 @@ Run `build/<region>/RugratsParis.exe`. The program has the game's code inside: i
 | F5 / F7 | quick save / quick load (F6: slot) |
 | Tab (held) | fast-forward |
 | F9 / F11 | widescreen / fullscreen |
+
+Two players: a second Xbox controller joins as player 2 when it is connected. F1 > Game/Input > "Player 2" gives that
+place to the keyboard instead, or to the only Xbox controller when player 1 has a PlayStation one.
 
 Settings live in `rugrats.ini`, next to the program.
 

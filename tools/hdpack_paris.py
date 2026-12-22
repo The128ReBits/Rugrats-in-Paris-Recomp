@@ -21,7 +21,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from textures_paris import blocks, colours, disc_files, fnv, layouts  # noqa: E402
-from hdpack import MOD_INI, PAD, SCALE, Upscaler, nothing_beside  # noqa: E402  (textures_paris added its folder)
+from hdpack import MOD_INI, PAD, SCALE, Upscaler, nothing_beside, write_list  # noqa: E402  (textures_paris added its folder)
 
 BLEED = 4       # pixels a texture's edge goes on for, where the sheet has nothing: faces run a little over the edge
 
@@ -226,6 +226,8 @@ def main():
                                     for part, p, key in pieces], under))
     with open(os.path.join(a.folder, "mod.ini"), "w", encoding="utf-8") as f:
         f.write(MOD_INI)
+    if not a.only:
+        write_list(a.folder, "paris", {n + ".png" for n in [*plan, *(c[0] for c in changed)]})
     print("done")
 
 

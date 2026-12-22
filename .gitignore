@@ -6,6 +6,8 @@
 !/README.md
 !/LICENSE
 !/build_paris.py
+!/configurator.py
+!/Configurator.bat
 !/runtime/
 /runtime/*
 !/runtime/*.c

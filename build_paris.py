@@ -49,7 +49,8 @@ def main():
 
     objs, bad = [], 0
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
-        for src, o, r in ex.map(cc, srcs):
+        for n, (src, o, r) in enumerate(ex.map(cc, srcs), 1):
+            print(f"cc {n}/{len(srcs)}", flush=True)
             objs.append(o)
             if r.returncode:
                 bad += 1
@@ -63,7 +64,7 @@ def main():
     ini = os.path.join(out, "rugrats.ini")
     if not os.path.exists(ini):
         with open(ini, "w", encoding="utf-8") as f:
-            f.write(f"[game]\ndisc={disc}\n\n[video]\n; 1 = 16:9 widescreen, 0 = original 4:3\nwidescreen=1\n; 0 = menus, puzzles and movies keep their 4:3 shape on the wide screen\nstretch2d=0\nscale=3\n")
+            f.write(f"[game]\ndisc={disc}\n\n[video]\n; 0 = original 4:3, 1 = 16:9, 3 = 21:9, 2 = the shape of the window\nwidescreen=1\n; 0 = menus, puzzles and movies keep their 4:3 shape on the wide screen\nstretch2d=0\nscale=3\n")
     print("built", exe)
 
 
