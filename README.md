@@ -36,10 +36,10 @@ It needs the same as building by hand (below).
 ## Build and play
 
 Windows, with Python 3, git and clang (llvm-mingw) on the PATH. The engine goes next to this folder, on its
-`paris-engine` branch (or anywhere else, with its `recomp` folder named in `REPTAR_RECOMP`):
+`lighting` branch (or anywhere else, with its `recomp` folder named in `REPTAR_RECOMP`):
 
-    git clone -b paris-engine https://github.com/The128ReBits/Rugrats-Search-for-Reptar-Recomp reptar-recomp
-    git clone https://github.com/The128ReBits/Rugrats-in-Paris-Recomp paris-recomp
+    git clone -b lighting https://github.com/The128ReBits/Rugrats-Search-for-Reptar-Recomp reptar-recomp
+    git clone -b lighting https://github.com/The128ReBits/Rugrats-in-Paris-Recomp paris-recomp
     cd paris-recomp
     python build_paris.py "<your disc>.bin"
 
