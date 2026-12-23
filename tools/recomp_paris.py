@@ -30,7 +30,8 @@ rc.HOOKS = {}
 rc.STEP_HOOKS = {}
 rc.LOAD_HOOKS = {}
 rc.TAG_SITES = set()
-rc.TAG_RANGE = (0, 0)
+rc.TAG_RANGE = (0, 1 << 32)   # follow projected points through every copy: gives each polygon its depth (gpu.c note_ok)
+rc.TAG_COPIES = True
 rc.RESUME_POINTS = []
 
 REGIONS = {   # boot program -> name, overlay slot, languages
@@ -137,6 +138,9 @@ FIRST_PAGE = re.compile(r"(R\[2\] = 0x80070000u;\n\s+R\[2\] = R\[2\] \+ (0xffff\
                         r"L_\w+:;?\n\s+R\[2\] = R\[2\] \+ 0xffff\w{4}u;)")
 
 
+RCNT_READ = re.compile(r"^ *(\{ const uint32_t a_ = R\[3\] \+ 0x0u; )?R\[2\] = mem_r16\(.*$", re.M)   # GetRCnt reads the counter
+
+
 class Emit(rc.Emitter):
     """Library functions that need the PC's help, found by their code in any region:
     v_wait (VSync's inner loop, gives up after n << 15 passes) waits for events instead (paris_vwait), and
@@ -162,8 +166,8 @@ class Emit(rc.Emitter):
             at = ((w[3] & 0xFFFF) << 16) + (lo - 0x10000 if lo & 0x8000 else lo)
             c = c.replace("RT_ENTER();", f"RT_ENTER();\n    if (paris_vwait(0x{entry:08x}u, 0x{at:08x}u)) return;", 1)
             Emit.found["v_wait"] = entry
-        elif w[:2] == [0x3083FFFF, 0x28620003] and w[3] == 0x00031900 and "R[2] = mem_r16(R[3] + 0x0u);" in c:
-            c = c.replace("R[2] = mem_r16(R[3] + 0x0u);", "R[2] = mem_r16(R[3] + 0x0u);\n    if (!R[2]) R[2] = 1;", 1)
+        elif w[:2] == [0x3083FFFF, 0x28620003] and w[3] == 0x00031900 and RCNT_READ.search(c):
+            c = RCNT_READ.sub(r"\g<0>\n    if (!R[2]) R[2] = 1;", c, count=1)
             Emit.found["GetRCnt"] = entry
         elif w[:2] == [0xACBF0000, 0xACBD0004]:      # the game's tasks: runtime/tasks.c
             c = c.replace("RT_ENTER();", "RT_ENTER();\n    paris_switch(R[4], R[5]); return;", 1)

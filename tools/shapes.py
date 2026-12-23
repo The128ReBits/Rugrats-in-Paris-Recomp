@@ -61,25 +61,34 @@ class Picture:
                         cover[i + 1] += s * (x - i)
             t = y / max(self.h - 1, 1)
             col = [c1[i] + (c2[i] - c1[i]) * t for i in range(3)]
-            row, acc = self.rows[y], 0.0
-            for x in range(self.w):
-                acc += cover[x]
-                a = acc / SUB * alpha
-                if a <= 0.002:
+            row, acc, x = self.rows[y], 0.0, 0
+            solid = bytes(min(255, round(v)) for v in col) + b"\xff"
+            edge = [i for i, v in enumerate(cover) if v] + [self.w]
+            for n, i in enumerate(edge[:-1]):       # coverage only changes at these pixels: the runs between are even
+                acc += cover[i]
+                a, end = acc / SUB * alpha, min(edge[n + 1], self.w)
+                if a <= 0.002 or i >= end:
                     continue
-                i, under = x * 4, row[x * 4 + 3] / 255
-                out = a + under * (1 - a)
-                for c in range(3):
-                    row[i + c] = min(255, round((col[c] * a + row[i + c] * under * (1 - a)) / out))
-                row[i + 3] = min(255, round(out * 255))
+                if a >= 0.998:
+                    row[i * 4:end * 4] = solid * (end - i)
+                    continue
+                was = made = None
+                for x in range(i * 4, end * 4, 4):
+                    now = row[x:x + 4]
+                    if now != was:
+                        was, under = now, now[3] / 255
+                        out = a + under * (1 - a)
+                        made = bytes([min(255, round((col[c] * a + now[c] * under * (1 - a)) / out)) for c in range(3)]
+                                     + [min(255, round(out * 255))])
+                    row[x:x + 4] = made
 
     def clip(self, points):
         """nothing outside the outline"""
         mask = Picture(self.w, self.h)
         mask.fill(points, "#ffffff")
         for row, m in zip(self.rows, mask.rows):
-            for i in range(3, len(row), 4):
-                row[i] = min(row[i], m[i])
+            if m[3::4].count(255) < self.w:
+                row[3::4] = bytes(map(min, row[3::4], m[3::4]))
         return self
 
     def png(self):
@@ -88,13 +97,56 @@ class Picture:
 
 @functools.lru_cache(None)
 def panel(w, h, r, color, border="", line=1):
-    """A rounded box. All its middle lines are the same: only one of them is painted."""
-    r = min(r, w // 2, h // 2)
-    p = Picture(w, 2 * r + 1)
-    p.fill(rounded(0, 0, w, 2 * r + 1, r), border or color)
+    """A rounded box. Its middle lines are all the same, and so are its middle columns: one of each is painted."""
+    r = max(min(r, w // 2, h // 2), 1)
+    n = 2 * r + 1
+    p = Picture(n, n)
+    p.fill(rounded(0, 0, n, n, r), border or color)
     if border:
-        p.fill(rounded(line, line, w - line, 2 * r + 1 - line, max(r - line, 0)), color)
-    return png(w, h, p.rows[:r] + [p.rows[r]] * (h - 2 * r) + p.rows[r + 1:])
+        p.fill(rounded(line, line, n - line, n - line, max(r - line, 0)), color)
+    rows = [row[:r * 4] + row[r * 4:r * 4 + 4] * (w - 2 * r) + row[r * 4 + 4:] for row in p.rows]
+    return png(w, h, rows[:r] + [rows[r]] * (h - 2 * r) + rows[r + 1:])
+
+
+# the game's "Look" option (present_d3d11.c), for the small pictures that show it
+def look(n, r, g, b):
+    v = r / 255, g / 255, b / 255
+    light = 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]
+
+    def fade(t):
+        return [light + (x - light) * t for x in v]
+
+    def curve(c, t):
+        return [x + (x * x * (3 - 2 * x) - x) * t for x in (min(max(x, 0), 1) for x in c)]
+    if n == 1:
+        v = curve(fade(1.28), 0.25)
+    elif n == 2:
+        v = [x + (1 - light) ** 2 * light * 2 * a + light * light * b for x, a, b in
+             zip(curve(fade(0.92), 0.35), (-0.06, 0.015, 0.08), (0.045, 0.012, -0.05))]
+    elif n == 3:
+        v = [x * 0.9 + a for x, a in zip(fade(0.86), (0.075, 0.068, 0.066))]
+    elif n == 4:
+        v = [x * a for x, a in zip(fade(0.72), (0.62, 0.74, 1.02))]
+    elif n == 5:
+        v = [light] * 3
+    elif n == 6:
+        v = [x * 0.92 + a for x, a in zip(fade(0.82), (0.05, 0.035, 0.05))]
+    return bytes(round(min(max(x, 0), 1) * 255) for x in v)
+
+
+def looked(p, n):
+    """a copy of a picture, seen through a look"""
+    q, known = Picture(p.w, 0), {}
+    q.h = p.h
+    for row in p.rows:
+        out = bytearray()
+        for i in range(0, len(row), 4):
+            c = bytes(row[i:i + 4])
+            if c not in known:
+                known[c] = look(n, *c[:3]) + c[3:]
+            out += known[c]
+        q.rows.append(out)
+    return q
 
 
 def reptar_art(w, h):
@@ -154,3 +206,39 @@ def paris_art(w, h):
     p.fill(ellipse(c * u, h - 18 * u, 30 * u, a0=180, a1=360) + ellipse(c * u, h - 18 * u, 25 * u, a0=360, a1=180), iron)
     p.fill(ellipse(w * 0.5, h + 52 * u, w * 0.8, 74 * u), "#2a1b4d")
     return p.clip(rounded(0, 0, w, h, 16 * u))
+
+
+def room(w, h, light):
+    """A ball in the corner of a room, lit with the given options: what each of the light presets is about"""
+    p, u = Picture(w, h), h / 88
+    floor, wide = h * 0.6, w / u
+    x, y, r = wide * 0.56 * u, floor + 4 * u, 17 * u
+    p.fill(rounded(0, 0, w, h, 8 * u), "#8a63b8", color2="#7a55a8")
+    p.fill([(0, floor), (w, floor), (w, h), (0, h)], "#c48a54", color2="#b67c48")
+    lamp = wide * 0.18 * u
+    if light["bloom"]:
+        for n in range(6):
+            p.fill(ellipse(lamp, 24 * u, (14 + n * 5 * light["bloom"]) * u), "#ffe9a8", 0.13)
+    p.fill([(lamp - 1 * u, 0), (lamp + 1 * u, 0), (lamp + 1 * u, 18 * u), (lamp - 1 * u, 18 * u)], "#4a3560")
+    p.fill(ellipse(lamp, 24 * u, 8 * u), "#fff3c4")
+    for n in range(8 if light["ao"] else 0):                                        # the corner and the ball's foot
+        d, a = (8 - n) * 1.5 * u, 0.045 * light["ao"]
+        p.fill([(0, floor - d), (w, floor - d), (w, floor + d), (0, floor + d)], "#1a1026", a)
+        p.fill(ellipse(x, y + r * 0.92, r * (0.5 + n * 0.09), r * (0.1 + n * 0.035)), "#1a1026", a)
+    if light["gi"]:
+        for n in range(6):
+            p.fill(ellipse(x, y + r, r * (0.9 + n * 0.17), r * (0.22 + n * 0.09)), "#ff4a3a", 0.05 * light["gi"])
+    if light["reflect"]:
+        p.fill(ellipse(x, y + r * 2.65, r * 0.94, r * 0.8), "#d8402f", 0.17 + 0.13 * light["reflect"])
+    if light["shadows"]:
+        for n in range(4):
+            p.fill(ellipse(x + r * 0.75, y + r * 0.95, r * (1.25 - n * 0.14), r * (0.3 - n * 0.045)), "#1a1026", 0.13 * light["shadows"])
+    if light["outline"]:
+        line = 1.3 * u * light["outline"]
+        p.fill(ellipse(x, y, r + line), "#160c1e")
+        p.fill([(0, floor - line / 2), (w, floor - line / 2), (w, floor + line / 2), (0, floor + line / 2)], "#160c1e")
+        p.fill(ellipse(x, y, r + line), "#160c1e")
+    p.fill(ellipse(x, y, r), "#f0503c", color2="#c93527")
+    p.fill(ellipse(x, y, r, r * 0.3), "#ffd75e")
+    p.fill(ellipse(x - r * 0.35, y - r * 0.55, r * 0.26, r * 0.16), "#ffffff", 0.75)
+    return p.clip(rounded(0, 0, w, h, 8 * u))

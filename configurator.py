@@ -1,11 +1,11 @@
-"""The configurator: both games in one window. Pick a game, a disc (= a language), the shape of the screen, the
-quality and the HD textures, and press Play.
+"""The configurator: both games in one window. Pick a game and a disc (= a language), change any setting, press Play.
 
 usage: Configurator.bat, or  python -I configurator.py [--status]        (--status: what it finds, as text)
 
 It keeps its own notes in build/configurator.json. Everything else goes where the games look for it: rugrats.ini and
-mods/ next to each program. Disc images are only read. Building, disc checks and ini handling are the engine's own
-launcher (REPTAR_RECOMP, or ../reptar-recomp/recomp).
+mods/ next to each program; a game that is running takes most changes at once. Disc images are only read. Building,
+disc checks and ini handling are the engine's own launcher (REPTAR_RECOMP, or ../reptar-recomp/recomp). The settings
+themselves are listed in tools/options.py and drawn by tools/window.py.
 """
 import ctypes
 import hashlib
@@ -22,6 +22,7 @@ if not os.path.isfile(os.path.join(ENGINE, "launcher.py")):
     sys.exit(1)
 sys.path[:0] = [ENGINE, os.path.join(ENGINE, "tools"), os.path.join(HERE, "tools")]
 import launcher as base  # noqa: E402
+import options  # noqa: E402
 from psxdisc import Disc  # noqa: E402
 
 NOTES = os.environ.get("RUGRATS_CONFIGURATOR") or os.path.join(HERE, "build", "configurator.json")
@@ -119,21 +120,39 @@ GAMES = [
 ]
 WHOSE = {boot: g for g in GAMES for boot in g.discs}
 
-# ---- what can be chosen: rugrats.ini, [video] ----------------------------------------------------------------------
-# menus, counters and pictures keep their shape in all of them
-SHAPES = [(0, "4:3", 4 / 3, tr("Como en la tele de entonces.", "As on the TV back then.")),
-          (1, "16:9", 16 / 9, tr("Se ve más escenario a los lados, sin estirar nada.", "More of the scene at the sides, nothing stretched.")),
-          (3, "21:9", 21 / 9, tr("Aún más escenario, para monitores ultra panorámicos.", "Even more of the scene, for ultrawide monitors.")),
-          (2, tr("Mi pantalla", "My screen"), 0, tr("Toma la forma de tu pantalla, hasta 21:9.", "Takes your screen's shape, up to 21:9."))]
-QUALITY = [
-    ("console", tr("Consola", "Console"), tr("Los píxeles de la PlayStation", "The PlayStation's pixels"),
-     dict(internal=1, aa=0, msaa=1, aniso=1, ao=0, dither=1)),
-    ("good", tr("Recomendada", "Recommended"), tr("Nítido a 1080p, con sombras suaves", "Sharp at 1080p, soft shadows"),
-     dict(internal=4, aa=1, msaa=1, aniso=16, ao=1, dither=2)),
-    ("best", tr("Máxima", "Best"), tr("4K, para una buena gráfica", "4K, for a good graphics card"),
-     dict(internal=9, aa=2, msaa=1, aniso=16, ao=1, dither=2)),
-]
-DEFAULTS = {r[3]: r[4] for r in base.SETTINGS if r[2] == "video"}
+# ---- the settings: how they are in rugrats.ini ------------------------------------------------------------------------
+TABLE = {(r[2], r[3]): r for r in base.SETTINGS}
+TABLE.update({k: ("", o[0], *k, *o[1:]) for k, o in options.OWN.items()})
+FOR = {o.key: o.games for o in options.every()}                                 # which games have it
+SHAPE, LOOK = ("video", "widescreen"), ("video", "look")
+FRESH = {("video", k): v for k, v in dict(options.QUALITY[2][3], stretch2d=0).items()}      # in a game built from here
+
+
+def video(values):
+    return {("video", k): v for k, v in values.items()}
+
+
+def default(key):
+    if key[0] == "bindings":
+        i = 2 if key[1].startswith("key_") else 3
+        return next(b[i] for b in base.BINDINGS if b[1] == key[1][4:])
+    return TABLE[key][4]
+
+
+def read_ini(path):
+    """{(section, key): text}, read the way Windows does: names in any case, the first one counts"""
+    with open(path, "rb") as f:
+        raw = f.read()
+    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig", "replace")
+    out, section = {}, ""
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("[") and "]" in line:
+            section = line[1:line.index("]")].strip().lower()
+        elif "=" in line and line[0] not in ";#":
+            k, v = line.split("=", 1)
+            out.setdefault((section, k.strip().lower()), v.strip())
+    return out
 
 
 # ---- the notes -------------------------------------------------------------------------------------------------------
@@ -148,7 +167,8 @@ class Notes:
             self.d = {}
         self.d.setdefault("discs", {})
         for g in GAMES:
-            self.d.setdefault(g.key, {})
+            mine = self.d.setdefault(g.key, {})
+            mine.setdefault("set", {}).update({"video." + k: v for k, v in mine.pop("video", {}).items()})
 
     def save(self):
         os.makedirs(os.path.dirname(NOTES), exist_ok=True)
@@ -257,7 +277,8 @@ class State:
         self.notes = Notes()
         self.game = next((g for g in GAMES if g.key == self.notes.d.get("game")), GAMES[0])
         self.scan([os.path.dirname(HERE), HERE] + self.notes.d.get("folders", []))
-        self.packs = {}
+        self.packs, self.inis = {}, {}
+        self.scope = self.notes.d.get("scope", "")                              # whose settings: "" = both games'
 
     # -- discs
     def scan(self, folders):
@@ -289,21 +310,20 @@ class State:
     def disc(self, boot=None):
         return self.notes.d["discs"].get(boot or self.boot, "")
 
-    @property
-    def mine(self):
-        return self.notes.d[self.game.key]
+    def boot_for(self, g):
+        """the chosen disc: the last one, else one that is ready, else one there is an image of"""
+        b = self.notes.d[g.key].get("boot")
+        if b in g.discs:
+            return b
+        discs = list(g.discs)
+        return next((x for x in discs if g.installed(x)), None) or next((x for x in discs if self.disc(x)), discs[0])
 
     @property
     def boot(self):
-        """the chosen disc: the last one, else one that is ready, else one there is an image of"""
-        b = self.mine.get("boot")
-        if b in self.game.discs:
-            return b
-        discs = list(self.game.discs)
-        return next((x for x in discs if self.game.installed(x)), None) or next((x for x in discs if self.disc(x)), discs[0])
+        return self.boot_for(self.game)
 
     def choose(self, boot):
-        self.mine["boot"] = boot
+        self.notes.d[self.game.key]["boot"] = boot
         self.notes.save()
 
     def choose_game(self, g):
@@ -311,68 +331,119 @@ class State:
         self.notes.d["game"] = g.key
         self.notes.save()
 
+    def choose_scope(self, scope):
+        self.scope = self.notes.d["scope"] = scope
+        self.notes.save()
+
     @property
     def folder(self):
         return self.game.installed(self.boot)
 
-    # -- settings: read from the chosen game; a change goes to the game in every language
-    def get(self, key):
-        d = self.folder
-        if d and base.ini_has(os.path.join(d, "rugrats.ini"), "video", key):
-            return base.ini_int(os.path.join(d, "rugrats.ini"), "video", key, DEFAULTS[key])
-        return self.mine.get("video", {}).get(key, DEFAULTS[key])
+    def folders(self, g):
+        """every built game, all languages"""
+        return [d for d in (g.installed(b) for b in g.discs) if d]
 
-    def put(self, **values):
-        self.mine.setdefault("video", {}).update(values)
-        for boot in self.game.discs:
-            d = self.game.installed(boot)
-            if d:
-                self.write(d, values)
+    # -- settings: read from the chosen language's game; a change goes to the game in every language
+    def games(self, key=None):
+        """the games the settings page is about; with a key, those of them that have it"""
+        return [g for g in GAMES if self.scope in ("", g.key) and g.key in FOR.get(key, options.BOTH)]
+
+    def ini(self, d):
+        path = os.path.join(d, "rugrats.ini")
+        try:
+            at = os.stat(path)
+            at = at.st_mtime_ns, at.st_size
+            if self.inis.get(path, (None,))[0] != at:
+                self.inis[path] = at, read_ini(path)
+            return self.inis[path][1]
+        except (OSError, ValueError):
+            return {}
+
+    def seen(self):
+        """changes when any of the shown settings do, e.g. from the menu of a running game"""
+        out = []
+        for g in GAMES:
+            d = g.installed(self.boot_for(g))
+            try:
+                out.append((d, os.stat(os.path.join(d, "rugrats.ini")).st_mtime_ns if d else 0))
+            except OSError:
+                out.append((d, 0))
+        return out
+
+    def get(self, g, key):
+        d, usual = g.installed(self.boot_for(g)), default(key)
+        text = self.ini(d).get(key) if d else self.notes.d[g.key]["set"].get(".".join(key), FRESH.get(key))
+        if text is None:
+            return usual
+        if isinstance(usual, str):
+            return str(text).lower()
+        m = re.match(r"\s*-?\d+", str(text))
+        return int(m[0]) if m else 0
+
+    def put(self, values, games=None):
+        """values: {(section, key): value}; for the games the page is about, unless said"""
+        for g in games or self.games():
+            mine = {k: v for k, v in values.items() if g.key in FOR.get(k, options.BOTH)}
+            self.notes.d[g.key]["set"].update({".".join(k): v for k, v in mine.items()})
+            for d in self.folders(g):
+                self.write(d, mine)
         self.notes.save()
 
     @staticmethod
     def write(d, values):
-        for k, v in values.items():
-            base.ini_set(os.path.join(d, "rugrats.ini"), "video", k, v)
+        for (section, key), v in values.items():
+            base.ini_set(os.path.join(d, "rugrats.ini"), section, key, v)
 
-    @property
-    def quality(self):
-        return next((q[0] for q in QUALITY if all(self.get(k) == v for k, v in q[3].items())), "")
+    def chosen(self, presets):
+        """the preset all shown games are on, or "" """
+        return next((p[0] for p in presets if all(self.get(g, k) == v for g in self.games() for k, v in video(p[3]).items())), "")
+
+    def bindings(self, g):
+        """(keys, pad buttons) in the order of base.BINDINGS"""
+        d = g.installed(self.boot_for(g))
+        if d:
+            return base.bindings_load(os.path.join(d, "rugrats.ini"))
+        return tuple([self.get(g, ("bindings", kind + b[1])) for b in base.BINDINGS] for kind in ("key_", "pad_"))
+
+    def bind(self, kind, i, v):
+        """kind: key_ or pad_. A row that had v gets this row's old one: nothing is left without a button"""
+        for g in self.games():
+            now = self.bindings(g)[kind == "pad_"]
+            base.binding_swap(now, i, v)
+            self.put({("bindings", kind + b[1]): x for b, x in zip(base.BINDINGS, now)}, [g])
 
     # -- textures
-    def pack(self):
+    def pack(self, g):
         """the folder of pictures this game uses or could use"""
-        chosen = self.mine.get("pack", "")
+        chosen = self.notes.d[g.key].get("pack", "")
         if chosen:
             return chosen
-        first = [self.folder] if self.folder else []
-        for d in first + [self.game.installed(b) for b in self.game.discs]:
-            if d and pictures_of(os.path.join(d, "mods", PACK, "textures")):
+        first = g.installed(self.boot_for(g))
+        for d in ([first] if first else []) + self.folders(g):
+            if pictures_of(os.path.join(d, "mods", PACK, "textures")):
                 return os.path.join(d, "mods", PACK, "textures")
         return ""
 
-    def pack_on(self):
-        d = self.folder
+    def pack_on(self, g):
+        d = g.installed(self.boot_for(g))
         if not d:
-            return self.mine.get("pack_on", bool(self.pack()))
+            return self.notes.d[g.key].get("pack_on", bool(self.pack(g)))
         return any(m.lower() in (PACK, LINK) for m in base.mods_enabled(os.path.join(d, "rugrats.ini")))
 
-    def pack_state(self, again=False):
-        folder = self.pack()
+    def pack_state(self, g, again=False):
+        folder = self.pack(g)
         if again or folder not in self.packs:
             self.packs[folder] = check_pack(folder) if folder else None
         return self.packs[folder]
 
-    def set_pack(self, on):
-        self.mine["pack_on"] = on
-        for boot in self.game.discs:
-            d = self.game.installed(boot)
-            if d:
-                own = os.path.join(d, "mods", PACK, "textures")
-                use_pack(d, own if not self.mine.get("pack") and pictures_of(own) else self.pack(), on)
+    def set_pack(self, g, on):
+        self.notes.d[g.key]["pack_on"] = on
+        for d in self.folders(g):
+            own = os.path.join(d, "mods", PACK, "textures")
+            use_pack(d, own if not self.notes.d[g.key].get("pack") and pictures_of(own) else self.pack(g), on)
         self.notes.save()
 
-    def pick_pack(self, folder):
+    def pick_pack(self, g, folder):
         """returns "" or why this folder can't be used"""
         found = find_pack(folder)
         if not found:
@@ -381,21 +452,21 @@ class State:
                       "with \"textures\" in it, full of .png pictures with long names.")
         c = check_pack(found)
         other = next((g for g in GAMES if g.key == c["game"]), None)
-        if other and other is not self.game:
+        if other and other is not g:
             return tr("Ese pack es de %s, no de este juego.", "That pack is for %s, not for this game.") % other.title
         self.packs.pop(found, None)
-        self.mine["pack"] = found
-        self.set_pack(True)
+        self.notes.d[g.key]["pack"] = found
+        self.set_pack(g, True)
         return ""
 
-    def pack_text(self):
+    def pack_text(self, g):
         """(line, is it a warning)"""
-        c = self.pack_state()
-        if not self.pack():
+        c = self.pack_state(g)
+        if not self.pack(g):
             return tr("Sin texturas HD. Elige la carpeta del pack y se activan solas.",
                       "No HD textures. Pick the pack's folder and they switch on by themselves."), False
         if not c["n"]:
-            return tr("No encuentro la carpeta del pack: %s", "The pack's folder is gone: %s") % self.pack(), True
+            return tr("No encuentro la carpeta del pack: %s", "The pack's folder is gone: %s") % self.pack(g), True
         n = f"{c['n']:,}".replace(",", "." if SPANISH else ",")
         if c["missing"] or c["damaged"]:
             bad = []
@@ -409,6 +480,18 @@ class State:
             return tr("%s texturas. El pack no trae lista: no puedo saber si está completo.",
                       "%s textures. The pack has no list: no way to tell if it is complete.") % n, False
         return tr("%s texturas, pack completo.", "%s textures, complete pack.") % n, False
+
+    # -- mods: all but the texture pack, in the game of the chosen language
+    def mods(self, g):
+        d = g.installed(self.boot_for(g))
+        return [m for m in base.list_mods(d) if m["id"].lower() not in (PACK, LINK)] if d else []
+
+    def set_mod(self, g, mod, on):
+        for d in self.folders(g):
+            if os.path.isdir(os.path.join(base.mods_folder(d), mod)):
+                ini = os.path.join(d, "rugrats.ini")
+                now = [m for m in base.mods_enabled(ini) if m.lower() != mod.lower()]
+                base.mods_set_enabled(ini, now + [mod] if on else now)
 
     # -- build and play
     def key(self):
@@ -432,8 +515,8 @@ class State:
 
     def prepare(self, log=print, progress=lambda f: None):
         g, boot, new = self.game, self.boot, not self.folder
-        wanted = dict({k: self.get(k) for k in ("widescreen", *QUALITY[0][3], "fullscreen", "fps")}, stretch2d=0)
-        pack_on, pack = self.pack_on(), self.pack()
+        wanted = {**FRESH, **{tuple(k.split(".", 1)): v for k, v in self.notes.d[g.key]["set"].items()}}
+        pack_on, pack = self.pack_on(g), self.pack(g)
         if not new:
             try:
                 with open(os.path.join(self.folder, g.exe), "r+b"):
@@ -465,8 +548,10 @@ def status():
         print(g.title)
         for boot, (_, language, country) in g.discs.items():
             print(f"  {boot}  {language + ' (' + country + ')':32} image: {'yes' if s.disc(boot) else 'no ':3}  built: {g.installed(boot) or 'no'}")
-        print("  chosen:", s.boot, "| widescreen", s.get("widescreen"), "| quality", s.quality or "own", "| textures",
-              "on" if s.pack_on() else "off", "|", s.pack_text()[0])
+        print("  chosen:", s.boot, "| widescreen", s.get(g, SHAPE), "| textures", "on" if s.pack_on(g) else "off", "|", s.pack_text(g)[0])
+    left = options.missing(base.SETTINGS)
+    print("quality:", s.chosen(options.QUALITY) or "own", "| light:", s.chosen(options.LIGHTS) or "own",
+          "| settings without a place:", ", ".join(left) or "none")
 
 
 if __name__ == "__main__":

@@ -22,7 +22,11 @@ The language is the disc's. Each one builds to its own folder.
 - **Language:** it finds your disc images and says which language each one has. Picking one picks the disc.
 - **Screen:** 4:3, 16:9, 21:9 or the shape of your screen. Wider shows more of the scene; nothing is stretched. Four minigames
   drawn for the TV stay 4:3 (Lick 'Em Stick 'Em, Baseball Toss, Bowl-Cano and Toss Your Cookies).
-- **Quality:** three presets, full screen, and the frame rate in Search for Reptar.
+- **Quality:** four presets, from the console's own picture to 4K with everything on.
+- **Lighting:** ambient occlusion (HBAO), bounced light, contact shadows, reflections, bloom, ink outlines and depth of
+  field, each with its strength. A new game starts on "Recommended"; "Off" is the picture as on the disc.
+- **Colour:** looks, brightness, contrast, gamma, saturation, temperature, sharpening, vignette, grain and TV screens.
+- **Sound, controls, game and extras:** the rest of what F1 has. A change shows at once, even with the game running.
 - **HD textures:** pick a pack's folder and it is on, in every language, without copying it. It tells you when pictures
   are missing or damaged, or when the pack is for the other game.
 - **Play:** the first time, it builds the game from your disc.
@@ -43,7 +47,8 @@ Run `build/<region>/RugratsParis.exe`. The program has the game's code inside: i
 
 | Key | |
 |---|---|
-| F1 | options: resolution, anti-aliasing, ambient occlusion, skip the intro... |
+| F1 | options: resolution, anti-aliasing, lighting, colour, skip the intro... |
+| F2 (held) | the picture without lighting and colour effects, to compare |
 | F5 / F7 | quick save / quick load (F6: slot) |
 | Tab (held) | fast-forward |
 | F9 / F11 | widescreen / fullscreen |
