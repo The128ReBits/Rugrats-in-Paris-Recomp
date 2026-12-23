@@ -22,10 +22,13 @@ The language is the disc's. Each one builds to its own folder.
 - **Language:** it finds your disc images and says which language each one has. Picking one picks the disc.
 - **Screen:** 4:3, 16:9, 21:9 or the shape of your screen. Wider shows more of the scene; nothing is stretched. Four minigames
   drawn for the TV stay 4:3 (Lick 'Em Stick 'Em, Baseball Toss, Bowl-Cano and Toss Your Cookies).
+- **Smooth motion:** the game draws 20 or 30 pictures a second. This draws the ones in between, at the same speed and
+  without delay. On by default.
 - **Quality:** four presets, from the console's own picture to 4K with everything on.
 - **Lighting:** ambient occlusion (HBAO), bounced light, contact shadows, reflections, bloom, ink outlines and depth of
   field, each with its strength. A new game starts on "Recommended"; "Off" is the picture as on the disc.
 - **Colour:** looks, brightness, contrast, gamma, saturation, temperature, sharpening, vignette, grain and TV screens.
+- **Clean sound:** crisper music and effects, with no distortion when everything plays at once. Off is as the console.
 - **Sound, controls, game and extras:** the rest of what F1 has. A change shows at once, even with the game running.
 - **HD textures:** pick a pack's folder and it is on, in every language, without copying it. It tells you when pictures
   are missing or damaged, or when the pack is for the other game.

@@ -26,6 +26,7 @@ PAGES = [
         ]),
         (("Fluidez", "Smoothness"), [
             O("video.fps", "Imágenes por segundo", "60, 75, 100 y 150 dan un movimiento perfectamente regular. La velocidad del juego no cambia.", 60, REPTAR),
+            O("video.smooth_motion", "Movimiento fluido", "El juego dibuja 20 o 30 imágenes por segundo; esto añade las de en medio. Ni más rápido ni con retraso.", None, PARIS),
             O("video.vsync", "Sincronización vertical", "Sí: la imagen no se parte. No: menos retraso, para monitores G-Sync o FreeSync."),
             O("video.fps_counter", "Contador de imágenes", "Arriba a la derecha, las imágenes por segundo. Dentro del juego: F3."),
             O("video.overlap", "Trabajo adelantado", "Cada imagen sale una más tarde para que el procesador no espere. Solo si te va a tirones."),
@@ -91,6 +92,9 @@ PAGES = [
             O("audio.sfx", "Efectos", "Golpes, pasos y ambiente."),
             O("audio.dialogue", "Voces", "Las del juego y sus escenas. Los vídeos solo siguen el general."),
         ]),
+        (("Calidad", "Quality"), [
+            O("audio.clean", "Sonido limpio", "Música y efectos más nítidos y sin distorsión cuando suena todo a la vez. Apagado: como en la PS1."),
+        ]),
         (("Voces y efectos", "Voices and effects"), [
             O("audio.chatter", "Frases sueltas de los bebés", "Cada cuánto dicen algo mientras juegas. Las escenas no cambian.", None, REPTAR),
             O("audio.voice_restore", "Frases recuperadas", "Vuelven frases que están grabadas en el disco y el juego nunca usa.", None, REPTAR),
@@ -150,7 +154,9 @@ PAGES = [
 ]
 # rows the engine's table has not, because only the other game shows them: (label, default, values, names, hint)
 OWN = {("input", "player2"): ("Second player", 0, [0, 1, 2], ["2nd Xbox pad", "Keyboard", "Xbox pad"],
-                              "What the second player uses in the minigames for two.")}
+                              "What the second player uses in the minigames for two."),
+       ("video", "smooth_motion"): ("Smooth motion", 1, [0, 1], ["Off", "On"],
+                                    "The game draws 20 or 30 pictures a second; this adds the ones in between. Same speed, no delay.")}
 ELSEWHERE = {("video", "widescreen"), ("video", "look")}    # shown as cards, at the top of their page
 
 VALUES = {      # the engine's words -> Spanish

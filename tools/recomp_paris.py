@@ -194,7 +194,7 @@ class Emit(rc.Emitter):
         return c
 
 
-CALL = re.compile(r"^(\s+R\[31\] = (0x8\w+)u;\n\s+(?:\w+\(\);|rt_dispatch\(t\); }))$", re.M)
+CALL = re.compile(r"^(\s+R\[31\] = (0x8\w+)u;\n\s+(?:\w+\(\);|rt_dispatch\(t\); }|rt_dispatch\(0x\w+u\);))$", re.M)
 
 
 def resumable(c, name):
