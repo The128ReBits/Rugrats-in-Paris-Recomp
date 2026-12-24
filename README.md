@@ -63,6 +63,11 @@ Settings live in `rugrats.ini`, next to the program.
 
 ## Textures
 
+A ready-made HD texture pack for this port (10873 textures, 4x) is on ModDB:
+[FULL](https://www.moddb.com/games/rugrats-in-paris-the-movie/addons/rugrats-in-paris-hd-textures-x4-full-the128rebits-pc-port), lossless, or
+[COMPRESSED](https://www.moddb.com/games/rugrats-in-paris-the-movie/addons/rugrats-in-paris-hd-textures-x4-compressed-the128rebits-pc-port), same resolution and about half
+the download. To make your own:
+
     python tools/textures_paris.py <folder> --disc "<your disc>.bin"
     python tools/hdpack_paris.py <mod folder> --model <4x model> [--grain-model <4x model>] --disc "<your disc>.bin" [more discs] [--extra <textures_dump>]
 
@@ -71,7 +76,7 @@ spandrel) and leaves a mod: put it in `mods/` next to the program and name it in
 `--grain-model` uses a second model, mixed with plain smoothing, only in speckled spots (sand, grass, carpet) and soft
 shades (sky, cloth, light), where some models invent patterns.
 `--extra` adds what the game changes while it runs (blinks, mouths, water), from a dump made while playing with
-`RUGRATS_TEXDUMP=1`. Both hold the game's pictures: for your own use, never share them.
+`RUGRATS_TEXDUMP=1`.
 
 ## Not there yet
 
